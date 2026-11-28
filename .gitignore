@@ -1,0 +1,87 @@
+# .NET / Visual Studio / Build artifacts
+bin/
+obj/
+.vs/
+.vscode/
+.idea/
+dist/
+out/
+publish/
+artifacts/
+TestResults/
+BenchmarkDotNet.Artifacts/
+
+# IDE & user-specific caches
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.DotSettings.user
+[Dd]ebug/
+[Rr]elease/
+x64/
+x86/
+
+# Temporary & backup files
+*.tmp
+*.temp
+*.bak
+*.swp
+*~
+Thumbs.db
+desktop.ini
+
+# Logs & crash diagnostics
+*.log
+logs/
+crash*.log
+*.etl
+
+# Local SQLite databases, WAL & SHM journals
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+*.sqlite-wal
+*.sqlite-shm
+*.wal
+*.shm
+
+# Windows DPAPI credentials, TURN credentials & local device identity files
+*.dpapi
+device-identity.json
+device-identity.*
+turn-cred*
+
+# Private keys, TLS certificates with private keys & secrets
+*.key
+*.pem
+*.ppk
+*.pfx
+*.p12
+*.pkcs12
+secrets.json
+appsettings.Secrets.json
+appsettings.*.local.json
+*apikey*
+*token*.json
+*.secret
+
+# Local security audit logs, trusted devices & user-specific network profiles
+security-audit.json
+trusted-devices.json
+session-history.json
+network-profiles.json
+connectivity-settings.json
+*.user.json
+
+# Environment secret files
+.env
+.env.*
+!.env.example
+
+# Packaged executables & release archives
+*.zip
+*.msix
+*.appx

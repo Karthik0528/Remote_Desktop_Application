@@ -1,0 +1,1171 @@
+<Window x:Class="Controller.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:vm="clr-namespace:Controller.ViewModels"
+        mc:Ignorable="d"
+        Title="RemoteDesktop — Controller"
+        Style="{StaticResource DarkWindowStyle}"
+        Background="{StaticResource WindowBgBrush}"
+        Foreground="{StaticResource TextPrimaryBrush}"
+        Width="1260"
+        Height="810"
+        MinWidth="940"
+        MinHeight="650"
+        WindowStartupLocation="CenterScreen">
+
+    <Window.DataContext>
+        <vm:ControllerViewModel />
+    </Window.DataContext>
+
+    <Window.InputBindings>
+        <KeyBinding Key="F11" Command="{Binding ToggleFullscreenCommand}" />
+        <KeyBinding Key="Escape" Command="{Binding ExitFullscreenCommand}" />
+    </Window.InputBindings>
+
+    <Grid Background="{StaticResource WindowBgBrush}">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <!-- Left Navigation Rail (hidden in Fullscreen viewing mode) -->
+        <Border Grid.Column="0"
+                Width="244"
+                Visibility="{Binding IsFullscreen, Converter={StaticResource BoolToVis}, ConverterParameter=Invert}"
+                Background="{StaticResource SidebarBgBrush}"
+                BorderBrush="{StaticResource BorderSubtleBrush}"
+                BorderThickness="0,0,1,0"
+                Padding="18,22">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="24" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <!-- App Brand -->
+                <StackPanel Grid.Row="0" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Border Width="36"
+                            Height="36"
+                            CornerRadius="9"
+                            Background="{StaticResource AccentBlueSoftBrush}"
+                            BorderBrush="{StaticResource AccentBlueBrush}"
+                            BorderThickness="1">
+                        <Path Data="M 4 5 L 20 5 L 20 16 L 4 16 Z M 9 19 L 15 19 M 10 9 L 16 12 L 13 13 L 12 16 Z"
+                              Stroke="{StaticResource AccentBlueBrush}"
+                              StrokeThickness="1.7"
+                              StrokeLineJoin="Round"
+                              StrokeStartLineCap="Round"
+                              StrokeEndLineCap="Round"
+                              Stretch="Uniform"
+                              Margin="7" />
+                    </Border>
+                    <StackPanel Margin="11,0,0,0" VerticalAlignment="Center">
+                        <TextBlock Text="RemoteDesktop"
+                                   FontSize="15"
+                                   FontWeight="SemiBold" />
+                        <TextBlock Text="{Binding AppVersion, StringFormat=CONTROLLER • v{0}}"
+                                   FontSize="10.5"
+                                   FontWeight="Bold"
+                                   Foreground="{StaticResource AccentBlueBrush}" />
+                    </StackPanel>
+                </StackPanel>
+
+                <!-- Navigation Items -->
+                <StackPanel Grid.Row="2">
+                    <TextBlock Text="NAVIGATION"
+                               Style="{StaticResource MetricLabelStyle}"
+                               Margin="8,0,0,8" />
+                    <RadioButton Content="Remote Viewer"
+                                 GroupName="ControllerNav"
+                                 Style="{StaticResource NavRadioButtonStyle}"
+                                 IsChecked="{Binding SelectedNavTab, Converter={StaticResource EqualityConverter}, ConverterParameter=Viewer}" />
+                    <RadioButton Content="Trusted Hosts &amp; Pairing"
+                                 GroupName="ControllerNav"
+                                 Style="{StaticResource NavRadioButtonStyle}"
+                                 IsChecked="{Binding SelectedNavTab, Converter={StaticResource EqualityConverter}, ConverterParameter=Devices}" />
+                    <RadioButton Content="Diagnostics &amp; History"
+                                 GroupName="ControllerNav"
+                                 Style="{StaticResource NavRadioButtonStyle}"
+                                 IsChecked="{Binding SelectedNavTab, Converter={StaticResource EqualityConverter}, ConverterParameter=Diagnostics}" />
+                    <RadioButton Content="Quality &amp; Network"
+                                 GroupName="ControllerNav"
+                                 Style="{StaticResource NavRadioButtonStyle}"
+                                 IsChecked="{Binding SelectedNavTab, Converter={StaticResource EqualityConverter}, ConverterParameter=Settings}" />
+                    <RadioButton Content="Activity Log"
+                                 GroupName="ControllerNav"
+                                 Style="{StaticResource NavRadioButtonStyle}"
+                                 IsChecked="{Binding SelectedNavTab, Converter={StaticResource EqualityConverter}, ConverterParameter=Activity}" />
+                </StackPanel>
+
+                <!-- Identity & Permission Summary Card -->
+                <Border Grid.Row="3" Style="{StaticResource ElevatedCardStyle}" Padding="14">
+                    <StackPanel>
+                        <TextBlock Text="CONTROLLER IDENTITY" Style="{StaticResource MetricLabelStyle}" />
+                        <TextBlock Text="{Binding Workspace.ThumbprintDisplay}"
+                                   FontFamily="{StaticResource MonoFont}"
+                                   FontSize="11.5"
+                                   Foreground="{StaticResource AccentBlueBrush}"
+                                   Margin="0,4,0,10" />
+
+                        <TextBlock Text="REMOTE ASSISTANCE" Style="{StaticResource MetricLabelStyle}" />
+                        <StackPanel Orientation="Horizontal" Margin="0,6,0,4">
+                            <Ellipse Width="8"
+                                     Height="8"
+                                     Fill="{Binding RemotePermission, Converter={StaticResource PermissionToBrush}}"
+                                     Margin="0,0,8,0" />
+                            <TextBlock Text="{Binding RemotePermissionText}"
+                                       FontSize="12.5"
+                                       FontWeight="SemiBold" />
+                        </StackPanel>
+                        <TextBlock Text="Remote mouse and keyboard input requires explicit Host consent."
+                                   Style="{StaticResource MutedCaptionStyle}"
+                                   FontSize="11"
+                                   Margin="0,2,0,0" />
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </Border>
+
+        <!-- Main Workspace -->
+        <Grid Grid.Column="1" Margin="24,18,24,20">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <!-- Top Connection & Status Bar -->
+            <Border Grid.Row="0" Style="{StaticResource CardBorderStyle}" Padding="16,12" Margin="0,0,0,14">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <WrapPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Text="Host Session ID"
+                                   FontWeight="SemiBold"
+                                   VerticalAlignment="Center"
+                                   Margin="0,4,10,4" />
+
+                        <TextBox Width="170"
+                                 Style="{StaticResource DarkTextBoxStyle}"
+                                 FontFamily="{StaticResource MonoFont}"
+                                 FontWeight="SemiBold"
+                                 Text="{Binding HostSessionIdInput, UpdateSourceTrigger=PropertyChanged}"
+                                 IsEnabled="{Binding IsConnected, Converter={StaticResource InverseBool}}"
+                                 Margin="0,3,10,3"
+                                 ToolTip="Enter 9-digit Host Session ID (e.g. 123-456-789)" />
+
+                        <Button Content="Connect"
+                                Style="{StaticResource PrimaryButtonStyle}"
+                                Command="{Binding ConnectCommand}"
+                                Padding="14,8"
+                                Margin="0,3,8,3" />
+                        <Button Content="Disconnect"
+                                Style="{StaticResource DangerButtonStyle}"
+                                Command="{Binding DisconnectCommand}"
+                                Padding="14,8"
+                                Margin="0,3,14,3" />
+
+                        <CheckBox Content="Request remote control"
+                                  Style="{StaticResource ToggleSwitchStyle}"
+                                  IsChecked="{Binding RequestRemoteControlOnConnect}"
+                                  IsEnabled="{Binding IsConnected, Converter={StaticResource InverseBool}}"
+                                  Margin="0,4,12,4"
+                                  VerticalAlignment="Center" />
+                    </WrapPanel>
+
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="10,0,0,0">
+                        <Border Style="{StaticResource SubtleBadgeStyle}" Padding="12,6" Margin="0,0,10,0">
+                            <StackPanel Orientation="Horizontal">
+                                <Ellipse Width="8"
+                                         Height="8"
+                                         Fill="{Binding ConnectionStatus, Converter={StaticResource StatusToBrush}}"
+                                         Margin="0,0,8,0" />
+                                <TextBlock Text="{Binding ConnectionStatusText}"
+                                           FontSize="12.5"
+                                           FontWeight="SemiBold" />
+                            </StackPanel>
+                        </Border>
+
+                        <Button Content="{Binding FullscreenButtonLabel}"
+                                Style="{StaticResource SecondaryButtonStyle}"
+                                Command="{Binding ToggleFullscreenCommand}"
+                                Padding="12,8" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- Notice & Validation Row -->
+            <StackPanel Grid.Row="1"
+                        Visibility="{Binding IsFullscreen, Converter={StaticResource BoolToVis}, ConverterParameter=Invert}">
+                <Border Visibility="{Binding IsBackendConnected, Converter={StaticResource BoolToVis}, ConverterParameter=Invert}"
+                        Background="{StaticResource AccentBlueSoftBrush}"
+                        BorderBrush="{StaticResource AccentBlueBrush}"
+                        BorderThickness="1"
+                        CornerRadius="10"
+                        Padding="14,9"
+                        Margin="0,0,0,12">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="DPAPI Identity, TLS-Validated Signalling &amp; WebRTC Screen Viewing Active — Simulated assistance sandbox requires explicit Host consent."
+                                   Style="{StaticResource MutedCaptionStyle}"
+                                   Foreground="{StaticResource TextPrimaryBrush}"
+                                   VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="1"
+                                   Text="{Binding ValidationMessage}"
+                                   FontSize="12"
+                                   FontWeight="SemiBold"
+                                   Foreground="{StaticResource AccentTextBrush}"
+                                   Margin="16,0,0,0"
+                                   VerticalAlignment="Center" />
+                    </Grid>
+                </Border>
+            </StackPanel>
+
+            <!-- TAB 1: Remote Viewer -->
+            <Grid x:Name="PageViewer"
+                  Grid.Row="2"
+                  Visibility="{Binding SelectedNavTab, Converter={StaticResource EqualityToVis}, ConverterParameter=Viewer}">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <!-- Telemetry, Quality & Permission Indicator Bar -->
+                <Border Grid.Row="0"
+                        Style="{StaticResource ElevatedCardStyle}"
+                        Padding="14,10"
+                        Margin="0,0,0,12">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+
+                        <WrapPanel Grid.Column="0" VerticalAlignment="Center">
+                            <StackPanel Margin="0,0,22,0">
+                                <TextBlock Text="LATENCY" Style="{StaticResource MetricLabelStyle}" />
+                                <TextBlock Text="{Binding LatencyDisplay}" Style="{StaticResource MetricValueStyle}" />
+                            </StackPanel>
+                            <StackPanel Margin="0,0,22,0">
+                                <TextBlock Text="FRAME RATE" Style="{StaticResource MetricLabelStyle}" />
+                                <TextBlock Text="{Binding FpsDisplay}" Style="{StaticResource MetricValueStyle}" />
+                            </StackPanel>
+                            <StackPanel Margin="0,0,22,0">
+                                <TextBlock Text="BITRATE" Style="{StaticResource MetricLabelStyle}" />
+                                <TextBlock Text="{Binding BitrateDisplay}" Style="{StaticResource MetricValueStyle}" />
+                            </StackPanel>
+                            <StackPanel Margin="0,0,22,0">
+                                <TextBlock Text="RESOLUTION" Style="{StaticResource MetricLabelStyle}" />
+                                <TextBlock Text="{Binding ResolutionDisplay}" Style="{StaticResource MetricValueStyle}" />
+                            </StackPanel>
+                            <StackPanel Margin="0,0,22,0">
+                                <TextBlock Text="QUALITY PROFILE" Style="{StaticResource MetricLabelStyle}" />
+                                <TextBlock Text="{Binding QualitySummary}"
+                                           FontFamily="{StaticResource MonoFont}"
+                                           FontSize="13.5"
+                                           FontWeight="SemiBold"
+                                           Foreground="{StaticResource AccentBlueBrush}" />
+                            </StackPanel>
+                            <StackPanel>
+                                <TextBlock Text="REMOTE ASSISTANCE" Style="{StaticResource MetricLabelStyle}" />
+                                <StackPanel Orientation="Horizontal">
+                                    <Ellipse Width="7"
+                                             Height="7"
+                                             Fill="{Binding RemotePermission, Converter={StaticResource PermissionToBrush}}"
+                                             Margin="0,0,6,0" />
+                                    <TextBlock Text="{Binding RemotePermissionText}"
+                                               FontSize="13"
+                                               FontWeight="SemiBold" />
+                                </StackPanel>
+                            </StackPanel>
+                        </WrapPanel>
+
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Button Content="{Binding ScaleModeLabel}"
+                                    Style="{StaticResource SecondaryButtonStyle}"
+                                    Command="{Binding ToggleScaleModeCommand}"
+                                    Padding="12,7"
+                                    Margin="0,0,8,0" />
+                            <Button Content="Request Control"
+                                    Style="{StaticResource PrimaryButtonStyle}"
+                                    Command="{Binding RequestRemoteControlCommand}"
+                                    Padding="12,7"
+                                    Margin="0,0,8,0" />
+                            <Button Content="Release Control"
+                                    Style="{StaticResource SecondaryButtonStyle}"
+                                    Command="{Binding ReleaseRemoteControlCommand}"
+                                    Padding="12,7" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <!-- Screen Preview Viewport -->
+                <Border Grid.Row="1"
+                        Background="{StaticResource ViewportBgBrush}"
+                        BorderBrush="{StaticResource BorderSubtleBrush}"
+                        BorderThickness="1"
+                        CornerRadius="12"
+                        ClipToBounds="True">
+                    <Grid>
+                        <ScrollViewer Visibility="{Binding HasRemoteFrame, Converter={StaticResource BoolToVis}}">
+                            <ScrollViewer.Style>
+                                <Style TargetType="{x:Type ScrollViewer}">
+                                    <Setter Property="HorizontalScrollBarVisibility" Value="Disabled" />
+                                    <Setter Property="VerticalScrollBarVisibility" Value="Disabled" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding FitToWindow}" Value="False">
+                                            <Setter Property="HorizontalScrollBarVisibility" Value="Auto" />
+                                            <Setter Property="VerticalScrollBarVisibility" Value="Auto" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </ScrollViewer.Style>
+                            <Image Source="{Binding RemoteFrame}"
+                                   RenderOptions.BitmapScalingMode="HighQuality">
+                                <Image.Style>
+                                    <Style TargetType="{x:Type Image}">
+                                        <Setter Property="Stretch" Value="Uniform" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding FitToWindow}" Value="False">
+                                                <Setter Property="Stretch" Value="None" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Image.Style>
+                            </Image>
+                        </ScrollViewer>
+
+                        <!-- Distinct Disconnected / Standby Placeholder Card -->
+                        <Border HorizontalAlignment="Center"
+                                VerticalAlignment="Center"
+                                MaxWidth="560"
+                                Margin="28"
+                                Background="{StaticResource CardBgBrush}"
+                                BorderBrush="{StaticResource BorderSubtleBrush}"
+                                BorderThickness="1"
+                                CornerRadius="14"
+                                Padding="28,24"
+                                Visibility="{Binding HasRemoteFrame, Converter={StaticResource BoolToVis}, ConverterParameter=Invert}">
+                            <StackPanel>
+                                <Border HorizontalAlignment="Center"
+                                        Style="{StaticResource SubtleBadgeStyle}"
+                                        Margin="0,0,0,14">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Ellipse Width="8"
+                                                 Height="8"
+                                                 Fill="{Binding ConnectionStatus, Converter={StaticResource StatusToBrush}}"
+                                                 Margin="0,0,8,0" />
+                                        <TextBlock Text="{Binding ConnectionStatusText}"
+                                                   FontSize="12"
+                                                   FontWeight="SemiBold" />
+                                    </StackPanel>
+                                </Border>
+
+                                <Border Width="64"
+                                        Height="64"
+                                        CornerRadius="16"
+                                        Background="{StaticResource CardElevatedBgBrush}"
+                                        BorderBrush="{StaticResource BorderSubtleBrush}"
+                                        BorderThickness="1"
+                                        HorizontalAlignment="Center"
+                                        Margin="0,0,0,16">
+                                    <Path Data="M 3 5 L 21 5 L 21 16 L 3 16 Z M 8 20 L 16 20 M 12 16 L 12 20"
+                                          Stroke="{StaticResource AccentBlueBrush}"
+                                          StrokeThickness="1.7"
+                                          StrokeLineJoin="Round"
+                                          StrokeStartLineCap="Round"
+                                          StrokeEndLineCap="Round"
+                                          Stretch="Uniform"
+                                          Margin="16" />
+                                </Border>
+
+                                <TextBlock Text="Remote Viewer — No Active Stream"
+                                           FontFamily="{StaticResource DisplayFont}"
+                                           FontSize="20"
+                                           FontWeight="SemiBold"
+                                           Foreground="{StaticResource TextPrimaryBrush}"
+                                           HorizontalAlignment="Center" />
+
+                                <TextBlock Text="{Binding StatusSummary}"
+                                           Style="{StaticResource MutedCaptionStyle}"
+                                           TextAlignment="Center"
+                                           Margin="0,8,0,18" />
+
+                                <Border Style="{StaticResource ElevatedCardStyle}" Padding="16,12">
+                                    <StackPanel>
+                                        <TextBlock Text="CONSENT-BASED CONNECTION WORKFLOW"
+                                                   Style="{StaticResource MetricLabelStyle}"
+                                                   Margin="0,0,0,8" />
+                                        <TextBlock Text="1. Enter the 9-digit Session ID from the Host dashboard or select a paired Host."
+                                                   Style="{StaticResource MutedCaptionStyle}"
+                                                   Margin="0,0,0,4" />
+                                        <TextBlock Text="2. Click Connect. The Host displays an explicit consent prompt."
+                                                   Style="{StaticResource MutedCaptionStyle}"
+                                                   Margin="0,0,0,4" />
+                                        <TextBlock Text="3. Encrypted WebRTC screen frames stream here only after Host approval."
+                                                   Style="{StaticResource MutedCaptionStyle}" />
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </Border>
+
+                <!-- Isolated Simulated Assistance Test Canvas (Zero OS Input Injection) -->
+                <Border Grid.Row="2"
+                        Visibility="{Binding IsConnected, Converter={StaticResource BoolToVis}}"
+                        Style="{StaticResource CardBorderStyle}"
+                        Padding="14,10"
+                        Margin="0,12,0,0">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="320" />
+                            <ColumnDefinition Width="16" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+
+                        <Border x:Name="SandboxCanvasSurface"
+                                Grid.Column="0"
+                                Width="320"
+                                Height="96"
+                                Focusable="True"
+                                ClipToBounds="True"
+                                CornerRadius="8"
+                                Background="{StaticResource ViewportBgBrush}"
+                                BorderBrush="{StaticResource AccentBlueBrush}"
+                                BorderThickness="1"
+                                MouseMove="SandboxCanvas_MouseMove"
+                                MouseLeftButtonDown="SandboxCanvas_MouseLeftButtonDown"
+                                KeyDown="SandboxCanvas_KeyDown">
+                            <Canvas Width="320" Height="96">
+                                <TextBlock Canvas.Left="10"
+                                           Canvas.Top="8"
+                                           Text="ISOLATED SANDBOX TEST CANVAS (CLICK &amp; TYPE HERE)"
+                                           FontSize="9.5"
+                                           FontWeight="Bold"
+                                           Foreground="{StaticResource TextSecondaryBrush}" />
+                                <Ellipse Width="12"
+                                         Height="12"
+                                         Fill="{Binding RemotePermission, Converter={StaticResource PermissionToBrush}}"
+                                         Canvas.Left="{Binding SandboxCursorX}"
+                                         Canvas.Top="{Binding SandboxCursorY}" />
+                            </Canvas>
+                        </Border>
+
+                        <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                                <TextBlock Text="Simulated Assistance Sandbox" FontWeight="SemiBold" FontSize="13.5" />
+                                <Border Style="{StaticResource SubtleBadgeStyle}" Margin="10,0,0,0" Padding="8,2">
+                                    <TextBlock Text="No OS SendInput" FontSize="10.5" Foreground="{StaticResource AccentBlueBrush}" FontWeight="SemiBold" />
+                                </Border>
+                            </StackPanel>
+                            <TextBlock Text="{Binding SandboxStatusText}"
+                                       FontFamily="{StaticResource MonoFont}"
+                                       FontSize="11.5"
+                                       Foreground="{StaticResource AccentBlueBrush}"
+                                       TextWrapping="Wrap"
+                                       Margin="0,0,0,4" />
+                            <TextBlock Text="Only active when Host explicitly grants consent. Click inside the canvas and press any key to test permission-gated pointer &amp; keyboard telemetry."
+                                       Style="{StaticResource MutedCaptionStyle}" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
+            </Grid>
+
+            <!-- TAB 2: Trusted Hosts & Pairing -->
+            <ScrollViewer x:Name="PageDevices"
+                          Grid.Row="2"
+                          VerticalScrollBarVisibility="Auto"
+                          Visibility="{Binding SelectedNavTab, Converter={StaticResource EqualityToVis}, ConverterParameter=Devices}">
+                <StackPanel>
+                    <Grid Margin="0,0,0,16">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="18" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+
+                        <!-- Pair with a Host Device -->
+                        <Border Grid.Column="0" Style="{StaticResource CardBorderStyle}">
+                            <StackPanel>
+                                <TextBlock Text="Pair with a Host Device" Style="{StaticResource SectionHeaderStyle}" />
+                                <TextBlock Text="Enter a Host Device ID and the Host's one-time pairing code to prepare persistent trust."
+                                           Style="{StaticResource MutedCaptionStyle}"
+                                           Margin="0,6,0,14" />
+
+                                <TextBlock Text="Host Session ID (XXX-XXX-XXX)" Style="{StaticResource MetricLabelStyle}" Margin="0,0,0,6" />
+                                <TextBox Style="{StaticResource DarkTextBoxStyle}"
+                                         FontFamily="{StaticResource MonoFont}"
+                                         Text="{Binding PairTargetDeviceInput, UpdateSourceTrigger=PropertyChanged}"
+                                         Margin="0,0,0,12" />
+
+                                <TextBlock Text="One-Time Pairing Code (XXXX-XXXX)" Style="{StaticResource MetricLabelStyle}" Margin="0,0,0,6" />
+                                <TextBox Style="{StaticResource DarkTextBoxStyle}"
+                                         FontFamily="{StaticResource MonoFont}"
+                                         Text="{Binding PairCodeInput, UpdateSourceTrigger=PropertyChanged}"
+                                         Margin="0,0,0,14" />
+
+                                <Button Content="Pair Device"
+                                        Style="{StaticResource PrimaryButtonStyle}"
+                                        Command="{Binding PairDeviceCommand}"
+                                        HorizontalAlignment="Left"
+                                        Padding="18,9" />
+
+                                <TextBlock Text="{Binding PairingStatusMessage}"
+                                           Style="{StaticResource MutedCaptionStyle}"
+                                           Margin="0,12,0,0" />
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Controller Permanent Identity -->
+                        <Border Grid.Column="2" Style="{StaticResource CardBorderStyle}">
+                            <StackPanel>
+                                <TextBlock Text="Permanent Controller Identity" Style="{StaticResource SectionHeaderStyle}" />
+                                <TextBlock Text="DPAPI-protected ECDSA P-256 identity used for cryptographic registration and Host pairing."
+                                           Style="{StaticResource MutedCaptionStyle}"
+                                           Margin="0,6,0,14" />
+
+                                <TextBlock Text="Signalling Server URL" Style="{StaticResource MetricLabelStyle}" Margin="0,0,0,6" />
+                                <Grid Margin="0,0,0,12">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="8" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBox Grid.Column="0"
+                                             Style="{StaticResource DarkTextBoxStyle}"
+                                             FontFamily="{StaticResource MonoFont}"
+                                             FontSize="12.5"
+                                             Text="{Binding Workspace.SignallingUrl, UpdateSourceTrigger=PropertyChanged}" />
+                                    <Button Grid.Column="2"
+                                            Content="Register"
+                                            Style="{StaticResource SecondaryButtonStyle}"
+                                            Command="{Binding Workspace.RegisterDeviceCommand}"
+                                            Padding="12,8" />
+                                </Grid>
+
+                                <Border Style="{StaticResource ElevatedCardStyle}">
+                                    <StackPanel>
+                                        <TextBlock Text="CONTROLLER DEVICE ID" Style="{StaticResource MetricLabelStyle}" />
+                                        <TextBlock Text="{Binding Workspace.DeviceIdDisplay}"
+                                                   FontFamily="{StaticResource MonoFont}"
+                                                   FontSize="12.5"
+                                                   Margin="0,4,0,10" />
+                                        <TextBlock Text="PUBLIC KEY THUMBPRINT (SHA-256)" Style="{StaticResource MetricLabelStyle}" />
+                                        <TextBlock Text="{Binding Workspace.ThumbprintDisplay}"
+                                                   FontFamily="{StaticResource MonoFont}"
+                                                   FontSize="12.5"
+                                                   Foreground="{StaticResource AccentBlueBrush}"
+                                                   Margin="0,4,0,0" />
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+
+                    <!-- Paired Hosts List -->
+                    <Border Style="{StaticResource CardBorderStyle}">
+                        <StackPanel>
+                            <Grid Margin="0,0,0,12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel>
+                                    <TextBlock Text="Paired Host Devices" Style="{StaticResource SectionHeaderStyle}" />
+                                    <TextBlock Text="View online reachability, trust state, and manage saved hosts."
+                                               Style="{StaticResource MutedCaptionStyle}"
+                                               Margin="0,4,0,0" />
+                                </StackPanel>
+                                <Border Grid.Column="1" Style="{StaticResource SubtleBadgeStyle}" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding Workspace.TrustedDevices.Count, StringFormat={}{0} host(s)}"
+                                               FontSize="12"
+                                               FontWeight="SemiBold" />
+                                </Border>
+                            </Grid>
+
+                            <Border Style="{StaticResource ElevatedCardStyle}"
+                                    Visibility="{Binding Workspace.TrustedDevices.Count, Converter={StaticResource CountToVis}, ConverterParameter=Invert}">
+                                <StackPanel>
+                                    <TextBlock Text="No paired hosts yet" FontWeight="SemiBold" />
+                                    <TextBlock Text="Hosts paired via Signalling &amp; cryptographic verification will appear here with real online/offline status."
+                                               Style="{StaticResource MutedCaptionStyle}"
+                                               Margin="0,4,0,0" />
+                                </StackPanel>
+                            </Border>
+
+                            <ItemsControl ItemsSource="{Binding Workspace.TrustedDevices}"
+                                          Visibility="{Binding Workspace.TrustedDevices.Count, Converter={StaticResource CountToVis}}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Style="{StaticResource ElevatedCardStyle}" Margin="0,0,0,10">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <StackPanel>
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <TextBlock Text="{Binding DeviceName}" FontWeight="SemiBold" FontSize="14" />
+                                                        <Border Style="{StaticResource SubtleBadgeStyle}" Margin="10,0,0,0" Padding="8,2">
+                                                            <StackPanel Orientation="Horizontal">
+                                                                <Ellipse Width="7" Height="7" Fill="{Binding OnlineStatus, Converter={StaticResource OnlineStatusToBrush}}" Margin="0,0,6,0" />
+                                                                <TextBlock Text="{Binding OnlineStatus}" FontSize="11" />
+                                                            </StackPanel>
+                                                        </Border>
+                                                        <Border Style="{StaticResource SubtleBadgeStyle}" Margin="6,0,0,0" Padding="8,2">
+                                                            <StackPanel Orientation="Horizontal">
+                                                                <Ellipse Width="7" Height="7" Fill="{Binding TrustState, Converter={StaticResource TrustStateToBrush}}" Margin="0,0,6,0" />
+                                                                <TextBlock Text="{Binding TrustState}" FontSize="11" FontWeight="SemiBold" />
+                                                            </StackPanel>
+                                                        </Border>
+                                                    </StackPanel>
+                                                    <TextBlock Text="{Binding ShortThumbprint, StringFormat=Key: {0}}"
+                                                               FontFamily="{StaticResource MonoFont}"
+                                                               FontSize="11.5"
+                                                               Foreground="{StaticResource TextSecondaryBrush}"
+                                                               Margin="0,4,0,0" />
+                                                    <TextBlock Text="{Binding LastConnectedDisplay, StringFormat=Last connected: {0}}"
+                                                               FontSize="11.5"
+                                                               Foreground="{StaticResource TextSecondaryBrush}"
+                                                               Margin="0,2,0,0" />
+                                                </StackPanel>
+
+                                                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                                    <Button Content="Connect Hint"
+                                                            Style="{StaticResource SecondaryButtonStyle}"
+                                                            Command="{Binding DataContext.SelectTrustedHostCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                            CommandParameter="{Binding}"
+                                                            Padding="10,6"
+                                                            Margin="0,0,8,0" />
+                                                    <Button Content="Forget"
+                                                            Style="{StaticResource DangerButtonStyle}"
+                                                            Command="{Binding DataContext.Workspace.RemoveDeviceCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                            CommandParameter="{Binding}"
+                                                            Padding="10,6" />
+                                                </StackPanel>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+
+                            <!-- Selected Saved Host Rename & Connection History -->
+                            <Border Style="{StaticResource ElevatedCardStyle}"
+                                    Visibility="{Binding Workspace.TrustedDevices.Count, Converter={StaticResource CountToVis}}"
+                                    Margin="0,12,0,0">
+                                <StackPanel>
+                                    <TextBlock Text="Saved Host Details, Rename &amp; History" Style="{StaticResource SectionHeaderStyle}" />
+                                    <TextBlock Text="Rename saved Host entries locally or review prior connection outcomes. Saved trust never bypasses fresh Host session approval."
+                                               Style="{StaticResource MutedCaptionStyle}"
+                                               Margin="0,4,0,12" />
+
+                                    <Grid Margin="0,0,0,10">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="10" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="10" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <ComboBox Grid.Column="0"
+                                                  Style="{StaticResource DarkComboBoxStyle}"
+                                                  ItemsSource="{Binding Workspace.TrustedDevices}"
+                                                  SelectedItem="{Binding Workspace.SelectedTrustedDevice}"
+                                                  DisplayMemberPath="DeviceName" />
+                                        <TextBox Grid.Column="2"
+                                                 Style="{StaticResource DarkTextBoxStyle}"
+                                                 Text="{Binding Workspace.RenameDeviceInput, UpdateSourceTrigger=PropertyChanged}"
+                                                 ToolTip="New display name for selected saved host" />
+                                        <Button Grid.Column="4"
+                                                Content="Rename Host"
+                                                Style="{StaticResource PrimaryButtonStyle}"
+                                                Command="{Binding Workspace.RenameDeviceCommand}"
+                                                Padding="12,7" />
+                                    </Grid>
+
+                                    <TextBlock Text="RECENT CONNECTION HISTORY FOR SELECTED HOST"
+                                               Style="{StaticResource MetricLabelStyle}"
+                                               Margin="0,4,0,6" />
+                                    <ItemsControl ItemsSource="{Binding Workspace.SelectedDeviceHistory}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border Style="{StaticResource CardBorderStyle}" Padding="10,8" Margin="0,0,0,6">
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="Auto" />
+                                                            <ColumnDefinition Width="12" />
+                                                            <ColumnDefinition Width="*" />
+                                                            <ColumnDefinition Width="Auto" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <TextBlock Text="{Binding StartedLocalDisplay}"
+                                                                   FontFamily="{StaticResource MonoFont}"
+                                                                   FontSize="11.5"
+                                                                   Foreground="{StaticResource AccentBlueBrush}" />
+                                                        <TextBlock Grid.Column="2"
+                                                                   Text="{Binding Notes}"
+                                                                   Style="{StaticResource MutedCaptionStyle}" />
+                                                        <TextBlock Grid.Column="3"
+                                                                   Text="{Binding Outcome}"
+                                                                   FontSize="11.5"
+                                                                   FontWeight="SemiBold" />
+                                                    </Grid>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- TAB 3: Diagnostics & History -->
+            <ScrollViewer x:Name="PageDiagnostics"
+                          Grid.Row="2"
+                          VerticalScrollBarVisibility="Auto"
+                          Visibility="{Binding SelectedNavTab, Converter={StaticResource EqualityToVis}, ConverterParameter=Diagnostics}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="18" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <Border Grid.Column="0" Style="{StaticResource CardBorderStyle}">
+                        <StackPanel>
+                            <Grid Margin="0,0,0,12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel>
+                                    <TextBlock Text="Connection Diagnostics" Style="{StaticResource SectionHeaderStyle}" />
+                                    <TextBlock Text="{Binding Workspace.LastDiagnosticsRunText}"
+                                               Style="{StaticResource MutedCaptionStyle}"
+                                               Margin="0,3,0,0" />
+                                </StackPanel>
+                                <Button Grid.Column="1"
+                                        Content="Re-check"
+                                        Style="{StaticResource SecondaryButtonStyle}"
+                                        Command="{Binding Workspace.RunDiagnosticsCommand}"
+                                        Padding="12,7" />
+                            </Grid>
+
+                            <Border Style="{StaticResource ElevatedCardStyle}" Margin="0,0,0,12">
+                                <StackPanel>
+                                    <TextBlock Text="PROCESS &amp; STREAM PERFORMANCE" Style="{StaticResource MetricLabelStyle}" />
+                                    <TextBlock Text="{Binding PerformanceDiagnosticsSummary}"
+                                               FontFamily="{StaticResource MonoFont}"
+                                               FontSize="12"
+                                               Foreground="{StaticResource AccentBlueBrush}"
+                                               TextWrapping="Wrap"
+                                               TextTrimming="None"
+                                               Margin="0,4,0,0" />
+                                </StackPanel>
+                            </Border>
+
+                            <ItemsControl ItemsSource="{Binding Workspace.DiagnosticChecks}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Style="{StaticResource ElevatedCardStyle}" Margin="0,0,0,10">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <StackPanel>
+                                                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+                                                    <TextBlock Text="{Binding Detail}"
+                                                               Style="{StaticResource MutedCaptionStyle}"
+                                                               Margin="0,4,12,0" />
+                                                </StackPanel>
+                                                <Border Grid.Column="1" Style="{StaticResource SubtleBadgeStyle}" VerticalAlignment="Top">
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <Ellipse Width="7"
+                                                                 Height="7"
+                                                                 Fill="{Binding Status, Converter={StaticResource DiagnosticStatusToBrush}}"
+                                                                 Margin="0,0,6,0" />
+                                                        <TextBlock Text="{Binding Status}" FontSize="11.5" FontWeight="SemiBold" />
+                                                    </StackPanel>
+                                                </Border>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Grid.Column="2" Style="{StaticResource CardBorderStyle}">
+                        <StackPanel>
+                            <Grid Margin="0,0,0,12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel>
+                                    <TextBlock Text="Session History" Style="{StaticResource SectionHeaderStyle}" />
+                                    <TextBlock Text="History of remote viewing and assistance sessions."
+                                               Style="{StaticResource MutedCaptionStyle}"
+                                               Margin="0,3,0,0" />
+                                </StackPanel>
+                                <Button Grid.Column="1"
+                                        Content="Clear History"
+                                        Style="{StaticResource SecondaryButtonStyle}"
+                                        Command="{Binding Workspace.ClearHistoryCommand}"
+                                        Padding="12,7" />
+                            </Grid>
+
+                            <Border Style="{StaticResource ElevatedCardStyle}"
+                                    Visibility="{Binding Workspace.SessionHistory.Count, Converter={StaticResource CountToVis}, ConverterParameter=Invert}">
+                                <StackPanel>
+                                    <TextBlock Text="No session history recorded" FontWeight="SemiBold" />
+                                    <TextBlock Text="Completed or rejected sessions will appear here once remote connectivity is active."
+                                               Style="{StaticResource MutedCaptionStyle}"
+                                               Margin="0,4,0,0" />
+                                </StackPanel>
+                            </Border>
+
+                            <ItemsControl ItemsSource="{Binding Workspace.SessionHistory}"
+                                          Visibility="{Binding Workspace.SessionHistory.Count, Converter={StaticResource CountToVis}}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Style="{StaticResource ElevatedCardStyle}" Margin="0,0,0,10">
+                                            <StackPanel>
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <TextBlock Text="{Binding PeerDeviceName}" FontWeight="SemiBold" />
+                                                    <TextBlock Grid.Column="1"
+                                                               Text="{Binding StartedLocalDisplay}"
+                                                               FontFamily="{StaticResource MonoFont}"
+                                                               FontSize="11.5"
+                                                               Foreground="{StaticResource TextMutedBrush}" />
+                                                </Grid>
+                                                <TextBlock Text="{Binding Notes}"
+                                                           Style="{StaticResource MutedCaptionStyle}"
+                                                           Margin="0,4,0,0" />
+                                            </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+            </ScrollViewer>
+
+            <!-- TAB 4: Quality & Network -->
+            <ScrollViewer x:Name="PageSettings"
+                          Grid.Row="2"
+                          VerticalScrollBarVisibility="Auto"
+                          Visibility="{Binding SelectedNavTab, Converter={StaticResource EqualityToVis}, ConverterParameter=Settings}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="18" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <Border Grid.Column="0" Style="{StaticResource CardBorderStyle}">
+                        <StackPanel>
+                            <TextBlock Text="Preferred Streaming Quality" Style="{StaticResource SectionHeaderStyle}" />
+                            <TextBlock Text="Requested stream profile negotiated with the Host during session setup."
+                                       Style="{StaticResource MutedCaptionStyle}"
+                                       Margin="0,6,0,16" />
+
+                            <TextBlock Text="Preset" Style="{StaticResource MetricLabelStyle}" Margin="0,0,0,6" />
+                            <ComboBox Style="{StaticResource DarkComboBoxStyle}"
+                                      ItemsSource="{Binding AvailablePresets}"
+                                      SelectedItem="{Binding PreferredQuality.Preset}"
+                                      Margin="0,0,0,16">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding Converter={StaticResource PresetToLabel}}" />
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+
+                            <Grid Margin="0,0,0,16">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="14" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock Text="Target FPS" Style="{StaticResource MetricLabelStyle}" Margin="0,0,0,6" />
+                                    <ComboBox Style="{StaticResource DarkComboBoxStyle}"
+                                              ItemsSource="{Binding AvailableFpsOptions}"
+                                              SelectedItem="{Binding PreferredQuality.TargetFps}" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Text="Resolution Scale (%)" Style="{StaticResource MetricLabelStyle}" Margin="0,0,0,6" />
+                                    <ComboBox Style="{StaticResource DarkComboBoxStyle}"
+                                              ItemsSource="{Binding AvailableScaleOptions}"
+                                              SelectedItem="{Binding PreferredQuality.ResolutionScalePercent}" />
+                                </StackPanel>
+                            </Grid>
+
+                            <Grid Margin="0,0,0,6">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="Max Bitrate Cap" Style="{StaticResource MetricLabelStyle}" />
+                                <TextBlock Grid.Column="1"
+                                           Text="{Binding PreferredQuality.MaxBitrateMbps, StringFormat={}{0} Mbps}"
+                                           FontFamily="{StaticResource MonoFont}"
+                                           FontWeight="SemiBold"
+                                           Foreground="{StaticResource AccentBlueBrush}" />
+                            </Grid>
+                            <Slider Minimum="1"
+                                    Maximum="25"
+                                    TickFrequency="1"
+                                    IsSnapToTickEnabled="True"
+                                    Value="{Binding PreferredQuality.MaxBitrateMbps}" />
+                        </StackPanel>
+                    </Border>
+
+                    <Border Grid.Column="2" Style="{StaticResource CardBorderStyle}">
+                        <StackPanel>
+                            <TextBlock Text="Signalling, TLS &amp; ICE Network Settings" Style="{StaticResource SectionHeaderStyle}" />
+                            <TextBlock Text="{Binding Workspace.ServerAvailabilityText}"
+                                       Style="{StaticResource MutedCaptionStyle}"
+                                       Margin="0,4,0,12" />
+
+                            <TextBlock Text="SAVED NETWORK PROFILES" Style="{StaticResource MetricLabelStyle}" Margin="0,0,0,6" />
+                            <Grid Margin="0,0,0,8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="8" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <ComboBox Grid.Column="0"
+                                          Style="{StaticResource DarkComboBoxStyle}"
+                                          ItemsSource="{Binding Workspace.NetworkProfiles}"
+                                          SelectedItem="{Binding Workspace.SelectedProfile}"
+                                          DisplayMemberPath="Name" />
+                                <TextBox Grid.Column="2"
+                                         Style="{StaticResource DarkTextBoxStyle}"
+                                         Text="{Binding Workspace.ProfileNameInput, UpdateSourceTrigger=PropertyChanged}"
+                                         ToolTip="Profile name (e.g. Home LAN or Corporate TURN)" />
+                            </Grid>
+                            <WrapPanel Margin="0,0,0,8">
+                                <Button Content="New Profile" Style="{StaticResource SecondaryButtonStyle}" Command="{Binding Workspace.NewProfileCommand}" Padding="10,5" Margin="0,0,6,4" />
+                                <Button Content="Save Profile" Style="{StaticResource PrimaryButtonStyle}" Command="{Binding Workspace.SaveProfileCommand}" Padding="10,5" Margin="0,0,6,4" />
+                                <Button Content="Set Default" Style="{StaticResource SecondaryButtonStyle}" Command="{Binding Workspace.SetDefaultProfileCommand}" Padding="10,5" Margin="0,0,6,4" />
+                                <Button Content="Delete Profile" Style="{StaticResource DangerButtonStyle}" Command="{Binding Workspace.DeleteProfileCommand}" Padding="10,5" Margin="0,0,0,4" />
+                            </WrapPanel>
+                            <TextBlock Text="{Binding Workspace.ProfileValidationMessage}"
+                                       Style="{StaticResource MutedCaptionStyle}"
+                                       Foreground="{StaticResource AccentBlueBrush}"
+                                       Margin="0,0,0,10" />
+
+                            <TextBlock Text="Signalling URL" Style="{StaticResource MetricLabelStyle}" Margin="0,0,0,4" />
+                            <TextBox Style="{StaticResource DarkTextBoxStyle}" FontFamily="{StaticResource MonoFont}" FontSize="12" Text="{Binding Workspace.SignallingUrl, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,8" />
+
+                            <TextBlock Text="Optional Pinned TLS Cert SHA-256 Thumbprint" Style="{StaticResource MetricLabelStyle}" Margin="0,0,0,4" />
+                            <TextBox Style="{StaticResource DarkTextBoxStyle}" FontFamily="{StaticResource MonoFont}" FontSize="12" Text="{Binding Workspace.PinnedServerCertThumbprint, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,8" />
+
+                            <TextBlock Text="STUN Servers (comma-separated)" Style="{StaticResource MetricLabelStyle}" Margin="0,0,0,4" />
+                            <TextBox Style="{StaticResource DarkTextBoxStyle}" FontFamily="{StaticResource MonoFont}" FontSize="12" Text="{Binding Workspace.StunServersInput, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,8" />
+
+                            <Grid Margin="0,0,0,8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="8" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock Text="Optional TURN URL" Style="{StaticResource MetricLabelStyle}" Margin="0,0,0,4" />
+                                    <TextBox Style="{StaticResource DarkTextBoxStyle}" FontFamily="{StaticResource MonoFont}" FontSize="12" Text="{Binding Workspace.TurnServerUrl, UpdateSourceTrigger=PropertyChanged}" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Text="TURN Username" Style="{StaticResource MetricLabelStyle}" Margin="0,0,0,4" />
+                                    <TextBox Style="{StaticResource DarkTextBoxStyle}" FontFamily="{StaticResource MonoFont}" FontSize="12" Text="{Binding Workspace.TurnUsername, UpdateSourceTrigger=PropertyChanged}" />
+                                </StackPanel>
+                            </Grid>
+
+                            <Grid Margin="0,0,0,12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="8" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBox Grid.Column="0" Style="{StaticResource DarkTextBoxStyle}" FontFamily="{StaticResource MonoFont}" FontSize="12" Text="{Binding Workspace.TurnCredential, UpdateSourceTrigger=PropertyChanged}" ToolTip="Optional TURN credential (stored via Windows DPAPI)" />
+                                <Button Grid.Column="2" Content="Save &amp; Probe" Style="{StaticResource PrimaryButtonStyle}" Command="{Binding Workspace.SaveConnectivitySettingsCommand}" Padding="12,7" />
+                            </Grid>
+
+                            <Border Style="{StaticResource ElevatedCardStyle}">
+                                <StackPanel>
+                                    <TextBlock Text="Viewer Keyboard Shortcuts &amp; Transport" FontWeight="SemiBold" />
+                                    <TextBlock Text="{Binding TransportDisplay, StringFormat=Active Path: {0} • F11 Fullscreen • Esc Exit}"
+                                               Style="{StaticResource MutedCaptionStyle}"
+                                               Margin="0,4,0,0" />
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+            </ScrollViewer>
+
+            <!-- TAB 5: Activity & Security Audit Log -->
+            <Grid x:Name="PageActivity"
+                  Grid.Row="2"
+                  Visibility="{Binding SelectedNavTab, Converter={StaticResource EqualityToVis}, ConverterParameter=Activity}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="18" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <Border Grid.Column="0" Style="{StaticResource CardBorderStyle}">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+                        <StackPanel Grid.Row="0" Margin="0,0,0,12">
+                            <TextBlock Text="Controller Activity Log" Style="{StaticResource SectionHeaderStyle}" />
+                            <TextBlock Text="Chronological record of connection attempts, pairing, and viewer events."
+                                       Style="{StaticResource MutedCaptionStyle}"
+                                       Margin="0,4,0,0" />
+                        </StackPanel>
+
+                        <ListBox Grid.Row="1"
+                                 ItemsSource="{Binding ActivityLog}"
+                                 Background="Transparent"
+                                 BorderThickness="0"
+                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                            <ListBox.ItemContainerStyle>
+                                <Style TargetType="{x:Type ListBoxItem}">
+                                    <Setter Property="Padding" Value="0" />
+                                    <Setter Property="Margin" Value="0,0,0,8" />
+                                    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                    <Setter Property="Focusable" Value="False" />
+                                    <Setter Property="Template">
+                                        <Setter.Value>
+                                            <ControlTemplate TargetType="{x:Type ListBoxItem}">
+                                                <ContentPresenter />
+                                            </ControlTemplate>
+                                        </Setter.Value>
+                                    </Setter>
+                                </Style>
+                            </ListBox.ItemContainerStyle>
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Style="{StaticResource ElevatedCardStyle}" Padding="12,10">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="74" />
+                                                <ColumnDefinition Width="96" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Grid.Column="0"
+                                                       Text="{Binding FormattedTime}"
+                                                       FontFamily="{StaticResource MonoFont}"
+                                                       FontSize="12"
+                                                       Foreground="{StaticResource TextMutedBrush}"
+                                                       VerticalAlignment="Center" />
+                                            <Border Grid.Column="1"
+                                                    Background="{StaticResource AccentBlueSoftBrush}"
+                                                    CornerRadius="5"
+                                                    Padding="7,3"
+                                                    HorizontalAlignment="Left"
+                                                    VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding Category}"
+                                                           FontSize="11"
+                                                           FontWeight="SemiBold"
+                                                           Foreground="{StaticResource AccentBlueBrush}" />
+                                            </Border>
+                                            <TextBlock Grid.Column="2"
+                                                       Text="{Binding Message}"
+                                                       TextWrapping="Wrap"
+                                                       TextTrimming="None"
+                                                       VerticalAlignment="Center" />
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </Grid>
+                </Border>
+
+                <Border Grid.Column="2" Style="{StaticResource CardBorderStyle}">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+                        <StackPanel Grid.Row="0" Margin="0,0,0,12">
+                            <TextBlock Text="Security Audit Log" Style="{StaticResource SectionHeaderStyle}" />
+                            <TextBlock Text="Persisted registration, pairing, authorization, and failure audit trail."
+                                       Style="{StaticResource MutedCaptionStyle}"
+                                       Margin="0,4,0,0" />
+                        </StackPanel>
+
+                        <ListBox Grid.Row="1"
+                                 ItemsSource="{Binding Workspace.AuditEvents}"
+                                 Background="Transparent"
+                                 BorderThickness="0"
+                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                            <ListBox.ItemContainerStyle>
+                                <Style TargetType="{x:Type ListBoxItem}">
+                                    <Setter Property="Padding" Value="0" />
+                                    <Setter Property="Margin" Value="0,0,0,8" />
+                                    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                    <Setter Property="Focusable" Value="False" />
+                                    <Setter Property="Template">
+                                        <Setter.Value>
+                                            <ControlTemplate TargetType="{x:Type ListBoxItem}">
+                                                <ContentPresenter />
+                                            </ControlTemplate>
+                                        </Setter.Value>
+                                    </Setter>
+                                </Style>
+                            </ListBox.ItemContainerStyle>
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Style="{StaticResource ElevatedCardStyle}" Padding="12,10">
+                                        <StackPanel>
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Text="{Binding EventType}" FontWeight="SemiBold" FontSize="12.5" />
+                                                <TextBlock Grid.Column="1"
+                                                           Text="{Binding FormattedLocalTime}"
+                                                           FontFamily="{StaticResource MonoFont}"
+                                                           FontSize="11"
+                                                           Foreground="{StaticResource TextMutedBrush}" />
+                                            </Grid>
+                                            <TextBlock Text="{Binding Summary}"
+                                                       Style="{StaticResource MutedCaptionStyle}"
+                                                       Margin="0,4,0,0" />
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </Grid>
+                </Border>
+            </Grid>
+        </Grid>
+    </Grid>
+</Window>
